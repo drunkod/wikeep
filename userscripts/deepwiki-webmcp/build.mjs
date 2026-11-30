@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+const base=fs.readFileSync('backups/installed-deepwiki-webmcp-v0.1.2.user.js','utf8');
+const version=fs.readFileSync('port.ts','utf8').match(/const VERSION = "([^"]+)";/)[1];
+const r=spawnSync('bun',['build','entry.ts','--target','browser','--format','iife','--outfile','port.bundle.js'],{stdio:'inherit'});
+if(r.status!==0)process.exit(r.status||1);
+const header=base.replace('// @version      0.1.2','// @version      '+version).replace('// @description  Adds semantic WebMCP research tools to deepwiki.com','// @description  DeepWiki research and Wikeep full-wiki Markdown archive WebMCP tools').replace('// @grant        none','// @grant        GM_getValue\n// @grant        GM_setValue\n// @grant        GM_deleteValue\n// @grant        GM_listValues\n// @grant        GM_xmlhttpRequest\n// @connect      api.devin.ai');
+const file='deepwiki-webmcp-v'+version+'.user.js';
+fs.writeFileSync(file,header+'\n// Wikeep functional port; bundled from port.ts and vendored MIT Wikeep sources.\n'+fs.readFileSync('port.bundle.js','utf8'));
+const c=spawnSync(process.execPath,['--check',file],{stdio:'inherit'});if(c.status!==0)process.exit(c.status||1);
+console.log(file);
